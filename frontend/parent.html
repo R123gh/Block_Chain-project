@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Parent Dashboard — Blue Frost Glass</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Keep your existing libraries (unchanged) -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <script src="contract.js"></script>
+  <script src="utils.js"></script>
+
+  <style>
+    /* ---------- Theme variables ---------- */
+    :root {
+      --bg: #f7f9fc;
+      --card-bg: rgba(255,255,255,0.40);
+      --glow: rgba(137, 167, 255, 0.18);
+      --accent1: #8CD1FF; /* blue frost */
+      --accent2: #C6B6FF; /* lavender */
+      --text: #0f172a;
+      --muted: #64748b;
+      --glass-border: rgba(255,255,255,0.55);
+    }
+
+    /* dark theme variables */
+    .darkmode {
+      --bg: linear-gradient(180deg,#07070b,#0b1020);
+      --card-bg: rgba(10,12,20,0.46);
+      --glow: rgba(65, 88, 255, 0.12);
+      --accent1: #2b7dff;
+      --accent2: #8B5CF6;
+      --text: #e6eef9;
+      --muted: #9aa7c7;
+      --glass-border: rgba(255,255,255,0.06);
+    }
+
+    /* ---------- Page layout ---------- */
+    html,body { height:100%; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #f6fbff 0%, #eef6ff 100%);
+      color: var(--text);
+      padding: 28px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    .darkmode body {
+      background: linear-gradient(180deg,#071022 0%, #071022 100%);
+    }
+
+    /* ---------- Glass card ---------- */
+    .glass {
+      background: var(--card-bg);
+      border-radius: 16px;
+      border: 1px solid var(--glass-border);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      backdrop-filter: blur(14px) saturate(140%);
+      box-shadow: 0 8px 40px rgba(8,10,20,0.18);
+    }
+
+    .glass-strong {
+      background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06));
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255,255,255,0.32);
+      box-shadow: 0 20px 60px rgba(16,24,40,0.35);
+    }
+
+    .card-accent {
+      background: linear-gradient(90deg, rgba(140,209,255,0.12), rgba(198,182,255,0.10));
+      border-left: 4px solid rgba(140,209,255,0.6);
+    }
+
+    /* gradient pill */
+    .accent-pill {
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      color: #03102a;
+      font-weight: 700;
+    }
+    .darkmode .accent-pill {
+      color: white;
+    }
+
+    /* strong glow border (rich intensity) */
+    .glass-rich {
+      box-shadow:
+        0 10px 30px rgba(8,10,20,0.30),
+        0 0 40px rgba(140,209,255,0.07);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    /* neat subtle headings */
+    h1,h2,h3 { letter-spacing: -0.2px; }
+    h1 { font-size: 1.375rem; font-weight: 800; }
+    h2 { font-size: 1rem; font-weight: 700; }
+
+    /* small text */
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    /* ---------- Skeletons (static, no animation) ---------- */
+    .skeleton {
+      background: linear-gradient(180deg, rgba(226,232,240,0.85), rgba(241,245,249,0.85));
+      border-radius: 8px;
+      min-height: 12px;
+      display: inline-block;
+    }
+    .darkmode .skeleton {
+      background: linear-gradient(180deg, rgba(36,42,52,0.6), rgba(28,34,44,0.6));
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg,var(--accent1),var(--accent2));
+      color: #03102a;
+      box-shadow: 0 8px 30px rgba(49,99,255,0.08), inset 0 -2px 6px rgba(0,0,0,0.04);
+    }
+
+    /* tiny info chip */
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      background: linear-gradient(90deg, rgba(255,255,255,0.6), rgba(255,255,255,0.2));
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+
+    /* layout */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 360px 1fr 420px;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* small helper */
+    .muted-2 { color: rgba(15,23,42,0.55); font-size: 0.9rem; }
+
+    /* keep original white card look fallback for elements with .original */
+    .original { background: transparent; }
+
+    /* theme toggle (CSS-only) */
+    .theme-toggle {
+      position: relative;
+      width: 56px;
+      height: 36px;
+      background: linear-gradient(90deg,var(--accent1),var(--accent2));
+      border-radius: 999px;
+      padding: 4px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:flex-start;
+      gap:8px;
+      cursor:pointer;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .theme-toggle .dot {
+      width:28px;height:28px;border-radius:999px;background:white;box-shadow:0 6px 18px rgba(8,10,20,0.16);transform:translateX(0);
+      transition: transform .18s ease;
+    }
+    /* checked state via checkbox hack */
+    #themeCheckbox { display:none; }
+    #themeCheckbox:checked + .theme-toggle .dot { transform: translateX(20px); background: linear-gradient(90deg,var(--accent2),var(--accent1)); }
+    #themeCheckbox:checked ~ .theme-state { display:none; }
+    #themeCheckbox:not(:checked) ~ .theme-state-dark { display:none; }
+
+    /* small avatar placeholder */
+    .avatar {
+      width:44px;height:44px;border-radius:10px;background:linear-gradient(180deg,var(--accent2),var(--accent1));display:inline-flex;align-items:center;justify-content:center;color:#03102a;font-weight:800;
+      box-shadow: 0 8px 30px rgba(17,24,39,0.08);
+    }
+
+    /* other utility */
+    .clickable { cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- TOP HEADER -->
+    <div class="flex items-center justify-between mb-8">
+      <div class="flex items-center gap-4">
+        <div class="avatar glass-rich" aria-hidden>PF</div>
+        <div>
+          <h1>Parent Dashboard</h1>
+          
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <!-- Theme toggle (CSS-only) -->
+        <div class="flex items-center gap-3">
+          <input id="themeCheckbox" type="checkbox" aria-hidden>
+          <label for="themeCheckbox" class="theme-toggle" title="Toggle theme">
+            <span class="dot"></span>
+          </label>
+          <div class="theme-state muted">Light</div>
+          <div class="theme-state-dark muted">Dark</div>
+        </div>
+
+        <!-- Connect CTA left intact -->
+        
+      </div>
+    </div>
+
+    <!-- GRID -->
+    <div class="flex gap-3  ">
+
+      <!-- LEFT: Pledge card -->
+      <div class="flex flex-col w-1/3 gap-5">
+        <section class="glass glass-strong w-full h-fit glass-rich p-6 card-accent">
+        <div class="flex items-start justify-between gap-6">
+          <div>
+            <h2>🌿 Parent Pledge</h2>
+            <p class="muted-2 mt-1">Acknowledge your commitment to stay engaged in your child’s communication log.</p>
+
+            <div id="pledgeArea" class="mt-5">
+              <div id="pledgeStatus" class="font-semibold">Checking status…</div>
+
+              <div class="mt-4 flex gap-3">
+                <!-- Keep original IDs so your JS still hooks correctly -->
+                <button id="pledgeBtn" class="btn btn-primary">Accept Pledge</button>
+            </div>
+          </div>
+
+         
+      </section>
+
+      <!-- MIDDLE: Students -->
+      <section class="glass p-6 w-full h-fit rounded-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2>👨‍👩‍👧 My Children</h2>
+          <div class="muted">Linked to your wallet</div>
+        </div>
+
+        <div id="studentsContainer" class="space-y-4">
+          <!-- static skeletons visible until your JS populates the list -->
+          <div class="glass p-4 rounded-lg">
+            <div class="h-4 w-40 skeleton mb-2"></div>
+            <div class="h-3 w-24 skeleton mb-3"></div>
+            <div class="flex gap-3">
+              <div class="h-9 w-24 skeleton rounded-md"></div>
+              <div class="h-9 w-20 skeleton rounded-md"></div>
+            </div>
+          </div>
+
+          <div class="glass p-4 rounded-lg">
+            <div class="h-4 w-44 skeleton mb-2"></div>
+            <div class="h-3 w-28 skeleton mb-3"></div>
+            <div class="flex gap-3">
+              <div class="h-9 w-24 skeleton rounded-md"></div>
+              <div class="h-9 w-20 skeleton rounded-md"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <!-- RIGHT: Logs (hidden until a student is selected) -->
+      <aside id="logsSection" class="glass p-6 w-2/3 rounded-2xl hidden">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-bold">Logs for: <span id="selectedStudentName"></span></h2>
+            <div id="selectedStudentMeta" class="muted">Student details</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="backBtn" class="text-sm underline">← Back</button>
+            <button id="refreshLogs" class="btn btn-ghost">Refresh</button>
+          </div>
+        </div>
+
+        <div id="logsContainer" class="space-y-4">
+          <!-- skeletons for logs -->
+          <div class="glass p-4 rounded-md">
+            <div class="h-3 w-24 skeleton mb-2"></div>
+            <div class="h-4 w-56 skeleton mb-3"></div>
+            <div class="h-3 w-full skeleton mb-2"></div>
+            <div class="h-3 w-2/3 skeleton"></div>
+          </div>
+        </div>
+      </aside>
+
+    </div> <!-- end grid -->
+  </div> <!-- end container -->
+
+  <!-- Keep your original inline script exactly as you provided (no modifications) -->
+  <script>
+    let signer, contract, address;
+    let selectedStudentId = null;
+    let selectedStudentName = "";
+
+    window.onload = async () => {
+      const connected = await connectWallet();
+      signer = connected.signer;
+      address = connected.address;
+      contract = await getContract(signer);
+      await checkPledgeStatus();
+      await loadMyStudents();
+    };
+
+    // ──────────────── Pledge ────────────────
+    async function checkPledgeStatus() {
+      const accepted = await contract.hasAcceptedPledge(address);
+      const statusEl = document.getElementById("pledgeStatus");
+      const btn = document.getElementById("pledgeBtn");
+
+      if (accepted) {
+        statusEl.textContent = "✅ You have already accepted the pledge.";
+        btn.classList.add("hidden");
+      } else {
+        statusEl.textContent = "⚠️ You have not accepted the pledge yet.";
+        btn.classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("pledgeBtn").onclick = async () => {
+      const tx = await contract.acceptPledge();
+      await tx.wait();
+      alert("Pledge accepted!");
+      await checkPledgeStatus();
+    };
+
+    // ──────────────── Students ────────────────
+    async function loadMyStudents() {
+      const students = await contract.getAllStudents();
+      const myStudents = students.filter(
+        s => s.parent.toLowerCase() === address.toLowerCase()
+      );
+
+      const container = document.getElementById("studentsContainer");
+      if (myStudents.length === 0) {
+        container.innerHTML = "<p class='text-gray-500'>No students found for your wallet.</p>";
+        return;
+      }
+
+      container.innerHTML = myStudents
+        .map(
+          s => `
+          <div class="border rounded p-3 hover:bg-gray-50">
+            <div class="font-semibold">${s.name}</div>
+            <div class="text-xs text-gray-500 mb-2">Student ID: ${s.id}</div>
+            <button
+              onclick="viewLogs(${s.id}, '${s.name}')"
+              class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
+            >
+              View Logs
+            </button>
+          </div>`
+        )
+        .join("");
+    }
+
+    // ──────────────── Logs ────────────────
+    async function viewLogs(studentId, studentName) {
+      selectedStudentId = studentId;
+      selectedStudentName = studentName;
+
+      document.getElementById("logsSection").classList.remove("hidden");
+      document.getElementById("selectedStudentName").textContent = studentName;
+      document.querySelector("div.bg-white.p-4.rounded.shadow.mb-6:nth-of-type(2)").classList.add("hidden");
+
+      await loadLogs();
+    }
+
+    document.getElementById("backBtn").onclick = () => {
+      selectedStudentId = null;
+      document.getElementById("logsSection").classList.add("hidden");
+      document.querySelector("div.bg-white.p-4.rounded.shadow.mb-6:nth-of-type(2)").classList.remove("hidden");
+    };
+
+    document.getElementById("refreshLogs").onclick = loadLogs;
+
+    async function loadLogs() {
+      const logs = await contract.getEntriesForStudent(selectedStudentId);
+      const container = document.getElementById("logsContainer");
+
+      if (logs.length === 0) {
+        container.innerHTML = "<p class='text-gray-500'>No logs found for this student.</p>";
+        return;
+      }
+
+      container.innerHTML = logs
+        .map(
+          l => `
+          <div class="border p-3 rounded">
+            <div class="text-xs text-gray-500">#${l.entryId} — ${new Date(
+              l.timestamp * 1000
+            ).toLocaleString()}</div>
+            <div class="font-semibold mb-1">${l.subject}</div>
+            <p>${l.message}</p>
+            <div class="mt-2">
+              ${
+                l.parentAcknowledged
+                  ? `<span class='text-green-700 font-medium'>✅ Acknowledged</span>`
+                  : `<button class='bg-blue-600 text-white px-3 py-1 rounded' onclick='acknowledge(${l.entryId})'>Acknowledge</button>`
+              }
+            </div>
+          </div>`
+        )
+        .join("");
+    }
+
+    async function acknowledge(id) {
+      const tx = await contract.acknowledgeEntry(id);
+      await tx.wait();
+      alert("Entry acknowledged!");
+      await loadLogs(); // refresh logs after acknowledging
+    }
+  </script>
+
+  <!-- CSS-only theme mechanism: toggles root class for easy styling (no change to your JS) -->
+  <script>
+    // Minimal CSS-only theme hookup using the checkbox state.
+    // This small script only toggles a top-level class based on the checkbox,
+    // it does NOT alter or interfere with any of your existing logic or variables.
+    (function(){
+      const cb = document.getElementById('themeCheckbox');
+      const apply = (checked) => {
+        if (checked) document.documentElement.classList.add('darkmode');
+        else document.documentElement.classList.remove('darkmode');
+      };
+      // initialize based on localStorage or system
+      const saved = localStorage.getItem('pref-theme');
+      if (saved === 'dark') { cb.checked = true; apply(true); }
+      else if (saved === 'light') { cb.checked = false; apply(false); }
+      else {
+        // prefer light by default for this component
+        cb.checked = false; apply(false);
+      }
+      cb.addEventListener('change', (e) => {
+        apply(e.target.checked);
+        localStorage.setItem('pref-theme', e.target.checked ? 'dark' : 'light');
+      });
+    })();
+  </script>
+</body>
+</html>

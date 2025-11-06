@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Blue Frost Glass</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Ethers + Contract Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <script src="contract.js"></script>
+  <script src="utils.js"></script>
+
+  <style>
+    /* ---------- Theme variables ---------- */
+    :root {
+      --bg: #f7f9fc;
+      --card-bg: rgba(255,255,255,0.40);
+      --glow: rgba(137, 167, 255, 0.18);
+      --accent1: #8CD1FF;
+      --accent2: #C6B6FF;
+      --text: #0f172a;
+      --muted: #64748b;
+      --glass-border: rgba(255,255,255,0.55);
+    }
+    .darkmode {
+      --bg: linear-gradient(180deg,#07070b,#0b1020);
+      --card-bg: rgba(10,12,20,0.46);
+      --glow: rgba(65, 88, 255, 0.12);
+      --accent1: #2b7dff;
+      --accent2: #8B5CF6;
+      --text: #e6eef9;
+      --muted: #9aa7c7;
+      --glass-border: rgba(255,255,255,0.06);
+    }
+
+    body {
+      font-family: Inter, ui-sans-serif, system-ui;
+      background: linear-gradient(180deg, #f6fbff 0%, #eef6ff 100%);
+      color: var(--text);
+      padding: 28px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .darkmode body {
+      background: linear-gradient(180deg,#071022 0%, #071022 100%);
+    }
+
+    /* Glass card */
+    .glass {
+      background: var(--card-bg);
+      border-radius: 16px;
+      border: 1px solid var(--glass-border);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      backdrop-filter: blur(14px) saturate(140%);
+      box-shadow: 0 8px 40px rgba(8,10,20,0.18);
+    }
+    .glass-strong {
+      background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06));
+      border: 1px solid rgba(255,255,255,0.32);
+      box-shadow: 0 20px 60px rgba(16,24,40,0.35);
+    }
+    .glass-rich {
+      box-shadow: 0 10px 30px rgba(8,10,20,0.30), 0 0 40px rgba(140,209,255,0.07);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .accent-pill {
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      color: #03102a;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 4px 12px;
+    }
+    .darkmode .accent-pill { color: white; }
+
+    .btn {
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .btn-primary {
+      background: linear-gradient(90deg,var(--accent1),var(--accent2));
+      color: #03102a;
+      box-shadow: 0 8px 30px rgba(49,99,255,0.08);
+    }
+    .btn-dark {
+      background: rgba(255,255,255,0.1);
+      color: var(--text);
+    }
+
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    /* Theme toggle */
+    .theme-toggle {
+      position: relative;
+      width: 56px;
+      height: 36px;
+      background: linear-gradient(90deg,var(--accent1),var(--accent2));
+      border-radius: 999px;
+      padding: 4px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:flex-start;
+      cursor:pointer;
+    }
+    .theme-toggle .dot {
+      width:28px;height:28px;border-radius:999px;background:white;
+      box-shadow:0 6px 18px rgba(8,10,20,0.16);
+      transform:translateX(0);
+      transition:transform .18s ease;
+    }
+    #themeCheckbox { display:none; }
+    #themeCheckbox:checked + .theme-toggle .dot { transform:translateX(20px); background:linear-gradient(90deg,var(--accent2),var(--accent1)); }
+
+    /* input fields */
+    input, select {
+      background: rgba(255,255,255,0.5);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      width: 100%;
+      color: var(--text);
+      outline: none;
+    }
+    .darkmode input, .darkmode select {
+      background: rgba(10,12,20,0.5);
+      border-color: rgba(255,255,255,0.1);
+      color: white;
+    }
+  </style>
+</head>
+<body class="h-screen">
+  <div class="container  ">
+
+    <!-- HEADER -->
+    <div class="flex items-center justify-between mb-8">
+      <div class="flex items-center gap-4">
+        <div class="avatar  w-12 h-12 flex items-center justify-center font-bold text-lg">AD</div>
+        <div>
+          <h1 class="text-xl font-extrabold">Admin Dashboard</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <input id="themeCheckbox" type="checkbox" aria-hidden>
+        <label for="themeCheckbox" class="theme-toggle" title="Toggle theme">
+          <span class="dot"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- GRID -->
+    <div class="grid md:grid-cols-3 gap-6">
+
+      <!-- Assign Role -->
+      <section class="glass glass-strong glass-rich p-6">
+        <h2 class="font-bold text-lg mb-3">🧩 Assign Role</h2>
+        <input id="roleAddress" placeholder="User Address" class="mb-3 mb-3 px-3 py-2">
+        <select id="roleSelect" class="mb-3 mb-3 px-3 py-2">
+          <option value="1">ADMIN</option>
+          <option value="2">TEACHER</option>
+          <option value="3">PARENT</option>
+        </select>
+        <button id="assignBtn" class="btn btn-primary w-full ">Assign Role</button>
+      </section>
+
+      <!-- Register Student -->
+      <section class="glass glass-strong glass-rich p-6">
+        <h2 class="font-bold text-lg mb-3">🎓 Register Student</h2>
+        <input id="studentName" placeholder="Student Name" class="mb-3 px-3 py-2">
+        <input id="parentAddress" placeholder="Parent Address" class="mb-3 mb-3 px-3 py-2">
+        <button id="registerBtn" class="btn btn-primary w-full">Register Student</button>
+      </section>
+
+      <!-- Logs -->
+      <section class="glass glass-strong glass-rich p-6">
+        <h2 class="font-bold text-lg mb-3">🗂️ All Logs</h2>
+        <button id="refreshLogs" class="btn btn-dark w-full mb-3">Refresh Logs</button>
+        <div id="logsContainer" class="space-y-3 text-sm">
+          <div class="skeleton h-16 w-full rounded-md"></div>
+          <div class="skeleton h-16 w-full rounded-md"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Script logic unchanged -->
+  <script>
+    let signer, contract;
+
+    window.onload = async () => {
+      const connected = await connectWallet();
+      signer = connected.signer;
+      contract = await getContract(signer);
+    };
+
+    document.getElementById("assignBtn").onclick = async () => {
+      const addr = document.getElementById("roleAddress").value;
+      const role = parseInt(document.getElementById("roleSelect").value);
+      const tx = await contract.assignRole(addr, role);
+      await tx.wait();
+      alert("Role assigned!");
+    };
+
+    document.getElementById("registerBtn").onclick = async () => {
+      const name = document.getElementById("studentName").value;
+      const parent = document.getElementById("parentAddress").value;
+      const tx = await contract.registerStudent(name, parent);
+      await tx.wait();
+      alert("Student registered!");
+    };
+
+    document.getElementById("refreshLogs").onclick = async () => {
+      const logs = await contract.getAllLogs();
+      const container = document.getElementById("logsContainer");
+      if (logs.length === 0) {
+        container.innerHTML = "<p class='muted'>No logs found.</p>";
+        return;
+      }
+      container.innerHTML = logs.map(l => `
+        <div class='glass p-3 rounded-md'>
+          <div class='text-xs muted mb-1'>#${l.entryId} — Student ${l.studentId}</div>
+          <div class='font-semibold'>${l.subject}</div>
+          <p>${l.message}</p>
+        </div>
+      `).join("");
+    };
+  </script>
+
+  <!-- Dark mode toggle logic -->
+  <script>
+    (function(){
+      const cb = document.getElementById('themeCheckbox');
+      const apply = (checked) => {
+        if (checked) document.documentElement.classList.add('darkmode');
+        else document.documentElement.classList.remove('darkmode');
+      };
+      const saved = localStorage.getItem('pref-theme');
+      if (saved === 'dark') { cb.checked = true; apply(true); }
+      else { cb.checked = false; apply(false); }
+      cb.addEventListener('change', (e) => {
+        apply(e.target.checked);
+        localStorage.setItem('pref-theme', e.target.checked ? 'dark' : 'light');
+      });
+    })();
+  </script>
+</body>
+</html>
